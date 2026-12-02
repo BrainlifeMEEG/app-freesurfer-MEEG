@@ -1,6 +1,6 @@
 # FreeSurfer recon-all for M/EEG Head Models
 
-[![Run on Brainlife.io](https://img.shields.io/badge/Brainlife-app--freesurfer--MEEG-blue.svg)](https://brainlife.io/app/APP_ID)
+[![Run on Brainlife.io](https://img.shields.io/badge/Brainlife-app--freesurfer--MEEG-blue.svg)](https://brainlife.io/app/6b0fff2621afaf055e019969)
 
 ## Description
 
