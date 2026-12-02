@@ -60,7 +60,7 @@ A blank value on brainlife.io is treated as the default.
 singularity exec \
   -B /path/to/license.txt:/opt/freesurfer/license.txt \
   --env FS_LICENSE=/opt/freesurfer/license.txt \
-  docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1 \
+  docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1-r1 \
   python3 -u main.py
 
 # Tests (synthetic data and a stand-in recon-all; no FreeSurfer or license needed)
@@ -69,7 +69,7 @@ python3 -m pytest tests
 
 ## Technical Details
 
-- **Image**: `docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1` (FreeSurfer 7.4.1 and MNE-Python 1.12.1, see `docker-mne-freesurfer/` in the app suite).
+- **Image**: `docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1-r1` (FreeSurfer 7.4.1 and MNE-Python 1.12.1, see `docker-mne-freesurfer/` in the app suite).
 - **Resources** requested by `main`: 8 CPUs, 16 GB of memory, 24 h. `recon-all` needs roughly 10 GB with several threads; a run killed for lack of memory is reported as such.
 - **License**: `main` copies the license from the compute resource (`FS_LICENSE` file or `FREESURFER_LICENSE` text) into the job, binds it into the container, and deletes the copy at the end. Job tracing is switched off while it is handled so the license text never appears in the log.
 - **Resuming**: if the working directory already holds an unfinished `out_dir/output` (an interrupted run), `recon-all` continues from where it stopped (leftover `IsRunning.*` lock files are removed first). If the run had already finished, `recon-all` is skipped and only the checks and figures are redone. A job killed by its time limit normally restarts in a fresh directory.

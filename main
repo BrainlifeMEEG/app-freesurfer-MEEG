@@ -47,5 +47,5 @@ fi
 singularity --silent exec \
   -B "$(pwd)/freesurfer_license.txt:/opt/freesurfer/license.txt" \
   --env FS_LICENSE=/opt/freesurfer/license.txt \
-  docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1 \
+  docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1-r1 \
   python3 -u main.py

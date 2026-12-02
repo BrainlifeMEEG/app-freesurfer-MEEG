@@ -45,7 +45,7 @@ def test_license_file_is_bound_and_kept_out_of_the_log(workdir):
     assert args[:3] == ['--silent', 'exec', '-B']
     assert args[3].endswith('freesurfer_license.txt:/opt/freesurfer/license.txt')
     assert '--env' in args and 'FS_LICENSE=/opt/freesurfer/license.txt' in args
-    assert 'docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1' in args
+    assert 'docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1-r1' in args
     assert args[-3:] == ['python3', '-u', 'main.py']
     assert not (workdir / 'freesurfer_license.txt').exists()  # removed at exit
     assert (workdir / 'license.txt').read_text() == 'repo license, must survive\n'
