@@ -22,18 +22,18 @@ set -x
 # either as a file path (FS_LICENSE) or as the license text (FREESURFER_LICENSE).
 # Tracing is switched off around it so the license text never reaches the job log,
 # and the copy is removed when the job ends.
-trap 'rm -f license.txt' EXIT
+trap 'rm -f freesurfer_license.txt' EXIT
 set +x
-rm -f license.txt
+rm -f freesurfer_license.txt
 if [ -n "$FS_LICENSE" ] && [ -f "$FS_LICENSE" ]; then
-    cp "$FS_LICENSE" license.txt
+    cp "$FS_LICENSE" freesurfer_license.txt
 elif [ -n "$FREESURFER_LICENSE" ]; then
-    printf '%s\n' "$FREESURFER_LICENSE" > license.txt
+    printf '%s\n' "$FREESURFER_LICENSE" > freesurfer_license.txt
 fi
-chmod 600 license.txt 2>/dev/null || true
+chmod 600 freesurfer_license.txt 2>/dev/null || true
 set -x
 
-if [ ! -s license.txt ]; then
+if [ ! -s freesurfer_license.txt ]; then
     msg="FreeSurfer license not found: set FS_LICENSE (path to a license file) or FREESURFER_LICENSE (license text) in the compute resource environment."
     echo "ERROR: $msg" >&2
     printf '{"brainlife": [{"type": "error", "msg": "%s"}]}\n' "$msg" > product.json
@@ -45,7 +45,7 @@ fi
 # is pointed there too so a host-side path inherited from the resource cannot
 # shadow it. -u: unbuffered stdout, so recon-all progress reaches the job log live.
 singularity --silent exec \
-  -B "$(pwd)/license.txt:/opt/freesurfer/license.txt" \
+  -B "$(pwd)/freesurfer_license.txt:/opt/freesurfer/license.txt" \
   --env FS_LICENSE=/opt/freesurfer/license.txt \
   docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1 \
   python3 -u main.py
