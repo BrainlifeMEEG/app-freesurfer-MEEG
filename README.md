@@ -36,7 +36,7 @@ It does not build the BEM surfaces or the scalp surface: the `make-bem` and `cor
 | `notal_check` | boolean | `false` | Pass `-notal-check`, which skips FreeSurfer's automatic detection of a failed Talairach alignment. Use it only when `recon-all` stops with "Talairach failed" on an image that is correctly oriented |
 | `cw256` | boolean | `false` | Pass `-cw256`, which conforms the volume to 256^3. Needed for images with a field of view larger than 256 mm (typical of full-head or neck-inclusive acquisitions); the app warns when the field of view exceeds 256 mm |
 | `n_threads` | integer \| null | `null` | Threads for `recon-all` (`-parallel -openmp N`). `null` uses the CPUs allocated to the job (`SLURM_CPUS_PER_TASK`, 8 on brainlife.io) |
-| `expert` | string \| null | `null` | Advanced. [recon-all expert options](https://surfer.nmr.mgh.harvard.edu/fswiki/recon-all#ExpertOptionsFile), one `command options` per line (for example `mris_inflate -n 15`). Lines may not contain shell characters (`; & \| ` $ < > ( ) { } \`) |
+| `expert` | string \| null | `null` | Advanced. [recon-all expert options](https://surfer.nmr.mgh.harvard.edu/fswiki/recon-all#ExpertOptionsFile), one `command options` per line (for example `mris_inflate -n 15`). Lines may not contain shell metacharacters (semicolon, ampersand, pipe, backtick, dollar sign, angle brackets, parentheses, braces, backslash) |
 
 A blank value on brainlife.io is treated as the default.
 
@@ -45,9 +45,9 @@ A blank value on brainlife.io is treated as the default.
 ### Running on Brainlife.io
 
 1. Select a T1-weighted dataset (`neuro/anat/t1w`).
-2. Select the "FreeSurfer recon-all for M/EEG" app.
+2. Select the "FreeSurfer recon-all for M/EEG Head Models" app.
 3. Keep the defaults, unless the warnings below apply to your image.
-4. Submit the task. `recon-all` takes several hours; its progress is shown as the current processing step.
+4. Submit the task. `recon-all` takes several hours; follow it in the task log, where the `#@#` lines name the step being run.
 5. Open the figures in the task output and check that the green contours follow the grey/white and pial boundaries.
 6. Use the output `neuro/freesurfer` dataset as the `freesurfer` input of `make-bem`, `coreg`, `source-space` and the other source modelling apps.
 
