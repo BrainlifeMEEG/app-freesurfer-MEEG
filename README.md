@@ -1,69 +1,129 @@
-# FreeSurfer recon-all for M/EEG Head Models
+<h1 align="center">FreeSurfer recon-all for M/EEG Head Models</h1>
 
-[![Run on Brainlife.io](https://img.shields.io/badge/Brainlife-app--freesurfer--MEEG-blue.svg)](https://brainlife.io/app/6b0fff2621afaf055e019969)
+<p align="center">
+  Runs FreeSurfer recon-all on a T1-weighted MRI to produce the cortical surfaces and segmentations that MEG/EEG source modelling is built on.
+</p>
 
-## Description
+<p align="center">
+  <a href="https://github.com/brainlife/abcd-spec"><img src="https://img.shields.io/badge/ABCD_Spec-v1.1-green.svg" alt="ABCD Spec v1.1"></a>
+  <a href="https://brainlife.io/app/6b0fff2621afaf055e019969"><img src="https://img.shields.io/badge/Brainlife-app--freesurfer--MEEG-blue.svg" alt="Run on brainlife.io"></a>
+  <a href="license.txt"><img src="https://img.shields.io/badge/License-AGPL--3.0-lightgrey.svg" alt="License"></a>
+</p>
 
-Runs FreeSurfer's cortical reconstruction (`recon-all`) on a T1-weighted MRI and produces the FreeSurfer subject directory that MEG/EEG source modelling is built on: skull-stripped brain, white and pial cortical surfaces, inflated and spherical surfaces, the automatic subcortical segmentation (`aseg`) and the Desikan-Killiany cortical parcellation (`aparc`). These are the files MNE-Python uses for the BEM model, the MRI-to-head coregistration, the cortical source space, and for labelling source estimates (see the [MNE FreeSurfer background tutorial](https://mne.tools/stable/auto_tutorials/forward/10_background_freesurfer.html)).
+## At a glance
 
-The app wraps `recon-all -all -parallel -openmp N` with the few options that matter for M/EEG, validates the input and the configuration before the (long) run starts, resumes an interrupted run found in its working directory, and checks afterwards that every file the downstream MNE apps read is present and readable. It then draws the white and pial surfaces over the T1 (`mne.viz.plot_bem`) so a bad reconstruction is visible at a glance.
+<!-- brainlife-app:begin (generated from the App manifest; edit the manifest, not this block) -->
 
-The app generates:
-- the FreeSurfer subject directory (datatype `neuro/freesurfer`), named `output`
-- coronal, axial and sagittal quality-control figures with the white and pial surfaces on the T1
-- an MNE Report with the parameters, the figures and the end of the `recon-all` log
-- a `product.json` with the input summary, warnings, timing and the figures
+> **Runs FreeSurfer recon-all on a T1-weighted MRI to produce the cortical surfaces and segmentations that MEG/EEG source modelling is built on.**
 
-It does not build the BEM surfaces or the scalp surface: the `make-bem` and `coreg` apps create them from this output.
+Runs FreeSurfer's cortical reconstruction (`recon-all -all -parallel -openmp N`) on one T1-weighted MRI and produces the FreeSurfer subject directory, always named `output`, that MNE-Python source modelling reads: skull-stripped brain, white, pial, inflated and spherical surfaces, the automatic subcortical segmentation (`aseg`) and the Desikan-Killiany cortical parcellation (`aparc`). The app validates the input and the configuration before the long run starts, resumes an interrupted run found in its working directory, checks afterwards that every file the downstream MNE apps read is present, and draws the white and pial surfaces over the T1 with `mne.viz.plot_bem` so a bad reconstruction is visible at a glance. It also writes an MNE Report and a `product.json` (input summary, warnings, timing, figures). Use it first in the source-modelling chain, before `make-bem` and `coreg`; it needs a T1-weighted volume and a FreeSurfer license provided by the compute resource, and a run takes several hours.
 
-## Inputs
+| | |
+|---|---|
+| **Inputs** | `neuro/anat/t1w` |
+| **Outputs** | `neuro/freesurfer` · `generic/image/png` · `report/html` |
+| **Container** | `brainlifemeeg/mne-freesurfer:1.12.1-7.4.1-r1` |
+| **Resources** | 8 CPUs · 16 GB memory · 24 h walltime |
+| **Requires** | `FS_LICENSE` (path to a FreeSurfer license file) or `FREESURFER_LICENSE` (the license text), set in the compute resource environment |
+| **Run it** | [brainlife.io/app/6b0fff2621afaf055e019969](https://brainlife.io/app/6b0fff2621afaf055e019969) |
 
-- **`t1`** (`neuro/anat/t1w`): T1-weighted anatomical MRI, one 3D volume as `.nii.gz` (`.nii`, `.mgz` and `.mgh` also work locally) (required)
+#### Inputs
 
-## Outputs
+| Input | Datatype | Required | Description |
+|---|---|---|---|
+| `t1` | `neuro/anat/t1w` | yes | T1-weighted anatomical MRI, one 3D volume (`.nii.gz` on brainlife.io; `.nii`, `.mgz` and `.mgh` also work locally). |
 
-- **`out_dir/output/`** (`neuro/freesurfer`): FreeSurfer subject directory (`mri/`, `surf/`, `label/`, `stats/`, `scripts/`, ...). The subject is always named `output`, as the datatype requires, so downstream apps use `out_dir/output` as `SUBJECTS_DIR/subject`
-- **`out_figs/coronal.png`**, **`out_figs/axial.png`**, **`out_figs/sagittal.png`**: white and pial surfaces on the T1 (12 slices each)
-- **`out_report/report.html`**: MNE Report with parameters, figures and the end of `scripts/recon-all.log`
-- **`product.json`**: input summary (matrix, voxel size, field of view), warnings, FreeSurfer version, command line, run time and the figures
+#### Outputs
+
+| Output | Datatype | Description |
+|---|---|---|
+| `out_dir` | `neuro/freesurfer` | FreeSurfer subject directory `out_dir/output/` (`mri/`, `surf/`, `label/`, `stats/`, `scripts/`, ...). |
+| `out_figs` | `generic/image/png` | White and pial surfaces on the T1 (`coronal.png`, `axial.png`, `sagittal.png`). |
+| `out_report` | `report/html` | MNE Report with the parameters, the figures and the end of `scripts/recon-all.log` (`report.html`). |
+
+<details>
+<summary><b>Parameters</b> (5)</summary>
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `hires` | boolean | `false` | Pass `-hires` to `recon-all` for sub-millimetre surfaces. Leave it off for M/EEG: voxels finer than 1 mm are resampled to 1 mm, which is plenty for head models, and `hires` makes the run much longer. |
+| `notal_check` | boolean | `false` | Pass `-notal-check`, which skips FreeSurfer's automatic detection of a failed Talairach alignment. Use it only when `recon-all` stops with "Talairach failed" on an image that is correctly oriented. |
+| `cw256` | boolean | `false` | Pass `-cw256`, which conforms the volume to 256^3. Needed for images with a field of view larger than 256 mm (typical of full-head or neck-inclusive acquisitions); the app warns when the field of view exceeds 256 mm. |
+| `n_threads` | number | CPUs allocated to the job (8 on brainlife.io) | Threads for `recon-all` (`-parallel -openmp N`), a positive integer from 1 to 256. Blank (`None`) uses `SLURM_CPUS_PER_TASK`, or the CPUs available to the process when that is not set. |
+| `expert` | string | `null` | Advanced. [recon-all expert options](https://surfer.nmr.mgh.harvard.edu/fswiki/recon-all#ExpertOptionsFile), one `command options` per line (for example `mris_inflate -n 15`). Blank (`None`) adds no expert options. |
+
+</details>
+
+<!-- brainlife-app:end -->
+
+## Running the App
+
+### On brainlife.io
+
+1. Open the App at [brainlife.io/app/6b0fff2621afaf055e019969](https://brainlife.io/app/6b0fff2621afaf055e019969).
+2. Select the input `t1`: a `neuro/anat/t1w` dataset from your project.
+3. Keep the defaults, unless the notes under Configuration Parameters apply to your image (`hires`, `notal_check`, `cw256`).
+4. Press **Execute**. `recon-all` takes several hours; follow it in the task log, where the `#@#` lines name the step being run.
+5. The FreeSurfer subject directory (`out_dir/output`, datatype `neuro/freesurfer`), the three figures and the HTML report (`report.html`) are saved to your project. Open the figures and check that the green contours follow the grey/white and pial boundaries.
+6. Use the `neuro/freesurfer` dataset as the `freesurfer` input of `make-bem`, `coreg`, `source-space` and the other source-modelling apps.
+
+### Locally
+
+You need Singularity/Apptainer, which pulls the image `brainlifemeeg/mne-freesurfer:1.12.1-7.4.1-r1` named in `main`, and a FreeSurfer license (free, see https://surfer.nmr.mgh.harvard.edu/registration.html).
+
+1. Clone the App with its `brainlife_utils` submodule:
+
+   ```bash
+   git clone --recurse-submodules --branch v1.0 https://github.com/BrainlifeMEEG/app-freesurfer-MEEG.git
+   cd app-freesurfer-MEEG
+   ```
+
+2. Create a `config.json` with the input path and the parameters:
+
+   ```bash
+   cat > config.json <<'EOF'
+   {
+       "t1": "/path/to/sub-01_T1w.nii.gz",
+       "hires": false,
+       "notal_check": false,
+       "cw256": false,
+       "n_threads": null,
+       "expert": null
+   }
+   EOF
+   ```
+
+3. Point the App at your FreeSurfer license (a file path in `FS_LICENSE`, or the license text in `FREESURFER_LICENSE`); `main` copies it into the job, binds it into the container and deletes the copy at the end:
+
+   ```bash
+   export FS_LICENSE=/path/to/license.txt
+   ```
+
+4. Run the App:
+
+   ```bash
+   ./main
+   ```
+
+   The results are written to `out_dir/`, `out_figs/` and `out_report/`, and `product.json` is written to the current directory.
 
 ## Configuration Parameters
 
+The input path is the config key `t1` (a T1-weighted image: `.nii`, `.nii.gz`, `.mgz` or `.mgh`); a missing or blank `t1` stops the App with an error message in `product.json`. The other keys are optional: an absent key takes the default below, and `load_config()` converts blank strings to `None` before use. The `config.json` shipped with the App holds example values, not defaults. The booleans also accept the strings `"true"` and `"false"`; a blank value means `false`.
+
 | key | type | default | description |
 |---|---|---|---|
-| `t1` | string (path) | none (required) | T1-weighted image. On brainlife.io this is filled in from the selected dataset |
-| `hires` | boolean | `false` | Pass `-hires` to `recon-all` for sub-millimetre surfaces. Leave it off for M/EEG: voxels finer than 1 mm are resampled to 1 mm, which is plenty for head models, and `hires` makes the run much longer |
-| `notal_check` | boolean | `false` | Pass `-notal-check`, which skips FreeSurfer's automatic detection of a failed Talairach alignment. Use it only when `recon-all` stops with "Talairach failed" on an image that is correctly oriented |
-| `cw256` | boolean | `false` | Pass `-cw256`, which conforms the volume to 256^3. Needed for images with a field of view larger than 256 mm (typical of full-head or neck-inclusive acquisitions); the app warns when the field of view exceeds 256 mm |
-| `n_threads` | integer \| null | `null` | Threads for `recon-all` (`-parallel -openmp N`). `null` uses the CPUs allocated to the job (`SLURM_CPUS_PER_TASK`, 8 on brainlife.io) |
-| `expert` | string \| null | `null` | Advanced. [recon-all expert options](https://surfer.nmr.mgh.harvard.edu/fswiki/recon-all#ExpertOptionsFile), one `command options` per line (for example `mris_inflate -n 15`). Lines may not contain shell metacharacters (semicolon, ampersand, pipe, backtick, dollar sign, angle brackets, parentheses, braces, backslash) |
+| `hires` | boolean | `false` | Pass `-hires` to `recon-all` for sub-millimetre surfaces. Leave it off for M/EEG: voxels finer than 1 mm are resampled to 1 mm, which is plenty for head models, and `hires` makes the run much longer. |
+| `notal_check` | boolean | `false` | Pass `-notal-check`, which skips FreeSurfer's automatic detection of a failed Talairach alignment. Use it only when `recon-all` stops with "Talairach failed" on an image that is correctly oriented. |
+| `cw256` | boolean | `false` | Pass `-cw256`, which conforms the volume to 256^3. Needed for images with a field of view larger than 256 mm (typical of full-head or neck-inclusive acquisitions); the app warns when the field of view exceeds 256 mm. |
+| `n_threads` | number | CPUs allocated to the job (8 on brainlife.io) | Threads for `recon-all` (`-parallel -openmp N`), a positive integer from 1 to 256. Blank (`None`) uses `SLURM_CPUS_PER_TASK`, or the CPUs available to the process when that is not set. The app warns when the value exceeds the CPUs available to the job. |
+| `expert` | string | `null` | Advanced. [recon-all expert options](https://surfer.nmr.mgh.harvard.edu/fswiki/recon-all#ExpertOptionsFile), one `command options` per line (for example `mris_inflate -n 15`); empty lines and lines starting with `#` are ignored. Lines may not contain shell metacharacters (semicolon, ampersand, pipe, backtick, dollar sign, angle brackets, parentheses, braces, backslash). Blank (`None`) adds no expert options. |
 
-A blank value on brainlife.io is treated as the default.
+## Local Testing
 
-## Usage
-
-### Running on Brainlife.io
-
-1. Select a T1-weighted dataset (`neuro/anat/t1w`).
-2. Select the "FreeSurfer recon-all for M/EEG Head Models" app.
-3. Keep the defaults, unless the warnings below apply to your image.
-4. Submit the task. `recon-all` takes several hours; follow it in the task log, where the `#@#` lines name the step being run.
-5. Open the figures in the task output and check that the green contours follow the grey/white and pial boundaries.
-6. Use the output `neuro/freesurfer` dataset as the `freesurfer` input of `make-bem`, `coreg`, `source-space` and the other source modelling apps.
-
-### Local Testing
+The tests use synthetic data and a stand-in `recon-all`; they need neither FreeSurfer nor a license.
 
 ```bash
-# Edit config.json (t1 = path to a T1 image), then run inside the FreeSurfer image.
-# FreeSurfer needs a license file (free, https://surfer.nmr.mgh.harvard.edu/registration.html):
-# bind it where FreeSurfer looks for it.
-singularity exec \
-  -B /path/to/license.txt:/opt/freesurfer/license.txt \
-  --env FS_LICENSE=/opt/freesurfer/license.txt \
-  docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1-r1 \
-  python3 -u main.py
-
-# Tests (synthetic data and a stand-in recon-all; no FreeSurfer or license needed)
 python3 -m pytest tests
 ```
 
@@ -71,10 +131,11 @@ python3 -m pytest tests
 
 - **Image**: `docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1-r1` (FreeSurfer 7.4.1 and MNE-Python 1.12.1, see `docker-mne-freesurfer/` in the app suite).
 - **Resources** requested by `main`: 8 CPUs, 16 GB of memory, 24 h. `recon-all` needs roughly 10 GB with several threads; a run killed for lack of memory is reported as such.
-- **License**: `main` copies the license from the compute resource (`FS_LICENSE` file or `FREESURFER_LICENSE` text) into the job, binds it into the container, and deletes the copy at the end. Job tracing is switched off while it is handled so the license text never appears in the log.
+- **FreeSurfer license**: `main` copies the license from the compute resource (`FS_LICENSE` file or `FREESURFER_LICENSE` text) into the job, binds it into the container, and deletes the copy at the end. Job tracing is switched off while it is handled so the license text never appears in the log.
 - **Resuming**: if the working directory already holds an unfinished `out_dir/output` (an interrupted run), `recon-all` continues from where it stopped (leftover `IsRunning.*` lock files are removed first). If the run had already finished, `recon-all` is skipped and only the checks and figures are redone. A job killed by its time limit normally restarts in a fresh directory.
-- **Checks after the run**: `recon-all` must report "finished without error", and `mri/{orig,T1,brain,brainmask,aseg,aparc+aseg}.mgz`, `mri/transforms/talairach.xfm`, `surf/{lh,rh}.{white,pial,inflated,sphere,sphere.reg}` and `label/{lh,rh}.aparc.annot` must exist and be readable. A missing file ends the app with an error in `product.json`.
+- **Checks after the run**: `recon-all` must report "finished without error", and `mri/{orig,T1,brain,brainmask,aseg,aparc+aseg}.mgz`, `mri/transforms/talairach.xfm`, `surf/{lh,rh}.{white,pial,inflated,sphere,sphere.reg}` and `label/{lh,rh}.aparc.annot` must exist and be non-empty; `surf/{lh,rh}.white` and `mri/T1.mgz` are also read back. A missing file ends the app with an error in `product.json`.
 - **Failures**: the error in `product.json` gives the exit code, the `recon-all` step that was running, hints for the usual causes (memory, Talairach check, license, field of view) and the last lines of output.
+- **Figures**: `mne.viz.plot_bem` draws the white and pial surfaces on 12 evenly spaced slices per orientation. They are embedded in `product.json` up to a size limit; all of them are always in `out_figs/` and `out_report/report.html`.
 - **Output size**: a complete subject directory is a few hundred MB.
 
 ## Limitations
@@ -83,39 +144,47 @@ python3 -m pytest tests
 - The hippocampal-subfield, thalamic-nuclei and brainstem segmentations, and `qatools`, are not available: they need the MATLAB Runtime, which is not part of the lean FreeSurfer image.
 - Only the Desikan-Killiany parcellation is guaranteed here; others (`aparc.a2009s`, DKT) are produced by `recon-all` but not checked.
 - The surfaces come from an automatic pipeline. Inspect them (figures and report) before building a head model, especially for images with poor contrast, strong bias fields or neck/shoulder signal.
+- It does not build the BEM surfaces or the scalp surface: the `make-bem` and `coreg` apps create them from this output.
 
 ## Pipeline Position
 
 T1-weighted MRI -> **this app** -> `make-bem` (BEM surfaces and solution) -> `coreg` (MRI/head coregistration) -> `source-space` -> `forward` -> `inverse-operator` -> `source-estimate` / `label-timecourse`.
 
+## Citing
+
+If you use this App, please cite it, the software it builds on and brainlife.io:
+
+- FreeSurfer recon-all for M/EEG Head Models. brainlife.io App. [brainlife.io/app/6b0fff2621afaf055e019969](https://brainlife.io/app/6b0fff2621afaf055e019969)
+- Gramfort A, et al. MEG and EEG data analysis with MNE-Python. Front Neurosci 7(267):1-13 (2013). [doi:10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267)
+- Fischl. FreeSurfer. *NeuroImage* 62:774-781 (2012). [doi:10.1016/j.neuroimage.2012.01.021](https://doi.org/10.1016/j.neuroimage.2012.01.021)
+- Dale AM, Fischl B, Sereno MI. Cortical surface-based analysis. I. Segmentation and surface reconstruction. *NeuroImage* 9:179-194 (1999). [doi:10.1006/nimg.1998.0395](https://doi.org/10.1006/nimg.1998.0395)
+- Fischl B, Sereno MI, Dale AM. Cortical surface-based analysis. II: Inflation, flattening, and a surface-based coordinate system. *NeuroImage* 9:195-207 (1999). [doi:10.1006/nimg.1998.0396](https://doi.org/10.1006/nimg.1998.0396)
+- Hayashi S, Caron BA, Heinsfeld AS, et al. brainlife.io: a decentralized and open-source cloud platform to support neuroscience research. *Nature Methods* 21:809–813 (2024). [doi:10.1038/s41592-024-02237-2](https://doi.org/10.1038/s41592-024-02237-2)
+- Avesani P, McPherson B, Hayashi S, et al. The open diffusion data derivatives, brain data upcycling via integrated publishing of derivatives and reproducible open cloud services. *Scientific Data* 6:69 (2019). [doi:10.1038/s41597-019-0073-y](https://doi.org/10.1038/s41597-019-0073-y)
+
 ## Authors
 
 - Maximilien Chaumon (https://github.com/dnacombo)
 
-## Citations
+## Funding
 
-We kindly ask that you cite the following articles when publishing papers and code using this app:
+[![Wellcome-226486/Z/22/Z](https://img.shields.io/badge/Wellcome-226486%2FZ%2F22%2FZ-purple.svg)](https://wellcome.org/)
+[![NIH-NINDS-U24NS140384](https://img.shields.io/badge/NIH_NINDS-U24NS140384-green.svg)](https://reporter.nih.gov/project-details/11261037)
+[![NIH-NINDS-UM1NS132207](https://img.shields.io/badge/NIH_NINDS-UM1NS132207-green.svg)](https://reporter.nih.gov/project-details/11411328)
+[![NIH-NIBIB-R01EB029272](https://img.shields.io/badge/NIH_NIBIB-R01EB029272-green.svg)](https://reporter.nih.gov/project-details/10262925)
+[![NIH-NIBIB-R01EB030896](https://img.shields.io/badge/NIH_NIBIB-R01EB030896-green.svg)](https://reporter.nih.gov/project-details/10428625)
+[![NIH-NIMH-R01MH126699](https://img.shields.io/badge/NIH_NIMH-R01MH126699-green.svg)](https://reporter.nih.gov/project-details/10460628)
+[![NIH-NIDCD-R01DC020088](https://img.shields.io/badge/NIH_NIDCD-R01DC020088-green.svg)](https://reporter.nih.gov/project-details/11140284)
+[![NSF-BCS-1734853](https://img.shields.io/badge/NSF_BCS-1734853-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1734853)
+[![NSF-BCS-2203524](https://img.shields.io/badge/NSF_BCS-2203524-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2203524)
+[![NSF-IIS-1636893](https://img.shields.io/badge/NSF_IIS-1636893-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1636893)
+[![NSF-OAC-2148729](https://img.shields.io/badge/NSF_OAC-2148729-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2148729)
+[![NSF-IIS-1912270](https://img.shields.io/badge/NSF_IIS-1912270-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1912270)
+[![NSF-IIS-2148700](https://img.shields.io/badge/NSF_IIS-2148700-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2148700)
+[![NSF-OAC-1916518](https://img.shields.io/badge/NSF_OAC-1916518-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1916518)
+[![ANR-20-NEUC-0004](https://img.shields.io/badge/ANR-20--NEUC--0004-orange.svg)](https://anr.fr/Project-ANR-20-NEUC-0004/)
 
-Hayashi, S., Caron, B.A., Heinsfeld, A.S. et al. brainlife.io: a decentralized and open-source cloud platform to support neuroscience research. Nat Methods 21, 809–813 (2024). https://doi.org/10.1038/s41592-024-02237-2
-
-Gramfort, A. et al. MEG and EEG data analysis with MNE-Python. Front. Neurosci. 7, 267 (2013). https://doi.org/10.3389/fnins.2013.00267
-
-Fischl, B. FreeSurfer. NeuroImage 62, 774–781 (2012). https://doi.org/10.1016/j.neuroimage.2012.01.021
-
-Dale, A.M., Fischl, B., Sereno, M.I. Cortical surface-based analysis. I. Segmentation and surface reconstruction. NeuroImage 9, 179–194 (1999). https://doi.org/10.1006/nimg.1998.0395
-
-Fischl, B., Sereno, M.I., Dale, A.M. Cortical surface-based analysis. II: Inflation, flattening, and a surface-based coordinate system. NeuroImage 9, 195–207 (1999). https://doi.org/10.1006/nimg.1998.0396
-
-## Funding Acknowledgement
-
-brainlife.io is publicly funded and for the sustainability of the project we kindly ask that you acknowledge the following funding sources:
-
-[![NSF-BCS-1734853](https://img.shields.io/badge/NSF_BCS-1734853-blue.svg)](https://nsf.gov/awardsearch/showAward?AWD_ID=1734853)
-[![NSF-BCS-1636893](https://img.shields.io/badge/NSF_BCS-1636893-blue.svg)](https://nsf.gov/awardsearch/showAward?AWD_ID=1636893)
-[![NSF-ACI-1916518](https://img.shields.io/badge/NSF_ACI-1916518-blue.svg)](https://nsf.gov/awardsearch/showAward?AWD_ID=1916518)
-[![NSF-IIS-1912270](https://img.shields.io/badge/NSF_IIS-1912270-blue.svg)](https://nsf.gov/awardsearch/showAward?AWD_ID=1912270)
-[![NIH-NIBIB-R01EB029272](https://img.shields.io/badge/NIH_NIBIB-R01EB029272-green.svg)](https://grantome.com/grant/NIH/R01-EB029272-01)
-[![NIH-NIBIB-R01EB030896](https://img.shields.io/badge/NIH_NIBIB-R01EB030896-green.svg)](https://grantome.com/grant/NIH/R01-EB030896-01)
+<sub>brainlife.io, which runs this App, is publicly funded by Wellcome, the U.S. National Institutes of Health and the U.S. National Science Foundation; acknowledging that support helps keep it running. These Apps were also supported by the French Agence Nationale de la Recherche (ANR-20-NEUC-0004).</sub>
 
 ## License
 
