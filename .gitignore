@@ -1,0 +1,7 @@
+/out_*/
+/product.json
+/license.txt
+/expert.opts
+/__pycache__/
+/tests/__pycache__/
+.pytest_cache/

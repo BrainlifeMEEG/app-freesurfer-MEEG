@@ -1,0 +1,8 @@
+{
+    "t1": "/path/to/sub-01_T1w.nii.gz",
+    "hires": false,
+    "notal_check": false,
+    "cw256": false,
+    "n_threads": null,
+    "expert": null
+}

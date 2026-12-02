@@ -1,0 +1,51 @@
+#!/bin/bash
+
+#SBATCH --job-name=bl.freesurfer
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH --time=24:00:00
+
+# Copyright (c) 2026 brainlife.io
+#
+# This is the main file run by the brainlife.io orchestration system.
+# Only SBATCH directives: the ICM cluster rejects a job that carries both
+# "#PBS -l nodes=1:ppn=N" and "#SBATCH --cpus-per-task=N" ("More processors
+# requested than permitted").
+#
+# Author: Maximilien Chaumon
+
+set -e
+set -x
+
+# FreeSurfer refuses to run without a license. The compute resource provides it
+# either as a file path (FS_LICENSE) or as the license text (FREESURFER_LICENSE).
+# Tracing is switched off around it so the license text never reaches the job log,
+# and the copy is removed when the job ends.
+trap 'rm -f license.txt' EXIT
+set +x
+rm -f license.txt
+if [ -n "$FS_LICENSE" ] && [ -f "$FS_LICENSE" ]; then
+    cp "$FS_LICENSE" license.txt
+elif [ -n "$FREESURFER_LICENSE" ]; then
+    printf '%s\n' "$FREESURFER_LICENSE" > license.txt
+fi
+chmod 600 license.txt 2>/dev/null || true
+set -x
+
+if [ ! -s license.txt ]; then
+    msg="FreeSurfer license not found: set FS_LICENSE (path to a license file) or FREESURFER_LICENSE (license text) in the compute resource environment."
+    echo "ERROR: $msg" >&2
+    printf '{"brainlife": [{"type": "error", "msg": "%s"}]}\n' "$msg" > product.json
+    exit 1
+fi
+
+# recon-all (FreeSurfer 7.4.1) and MNE-Python 1.12.1 live in the same image.
+# The license is bound to the path FreeSurfer looks at by default, and FS_LICENSE
+# is pointed there too so a host-side path inherited from the resource cannot
+# shadow it. -u: unbuffered stdout, so recon-all progress reaches the job log live.
+singularity --silent exec \
+  -B "$(pwd)/license.txt:/opt/freesurfer/license.txt" \
+  --env FS_LICENSE=/opt/freesurfer/license.txt \
+  docker://brainlifemeeg/mne-freesurfer:1.12.1-7.4.1 \
+  python3 -u main.py
